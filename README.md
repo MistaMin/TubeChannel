@@ -10,7 +10,7 @@ The interface is available in a digital layout and an analogue-style layout. Bot
 |---|---|
 | ![Digital interface](docs/ui-digital.png) | ![Analogue-style interface](docs/ui-analogue.png) |
 
-## Version 2.0.0 (in preparation)
+## Version 2.0.0
 
 **2.0.0** moves Tube Channel from JUCE to [OpenPluginSDK](https://github.com/MistaMin/OpenPluginSDK), with the editor drawn by GoodLookin DRI. The audio model is the same code as 1.2.x.
 
@@ -20,29 +20,24 @@ The interface is available in a digital layout and an analogue-style layout. Bot
 - An offline render always starts with the circuit at rest, so repeated bounces match.
 - Removed: the plug-in's own undo history, the CPU readout and the standalone app.
 
-2.0.0 is not published yet. The downloads below are 1.2.4, the current release. See the [2.0.0 release notes](docs/RELEASE_2.0.0.md) and the [changelog](CHANGELOG.md).
+See the [2.0.0 release notes](docs/RELEASE_2.0.0.md) and the [changelog](CHANGELOG.md).
 
 ## Download
 
-Pick the download for your operating system. The macOS installer includes VST3,
-Audio Unit, CLAP, LV2, and AAX. The Windows build includes
-VST3, CLAP, and LV2; the Linux build adds the standalone app.
+Pick the download for your operating system. 2.0.0 installs over 1.x: it has the same plug-in ids.
 
-**Windows 1.2.4 (Windows 10 or later, x64)** — [Tube-Channel-1.2.4-windows-x64-bundles.zip](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/Tube-Channel-1.2.4-windows-x64-bundles.zip) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/Tube-Channel-1.2.4-windows-x64-bundles.zip.sha256))
-There is no installer for Windows yet. Extract the zip and copy `Common Files\VST3\Tube Channel.vst3`, `Common Files\CLAP\Tube Channel.clap` and `Common Files\LV2\Tube Channel.lv2` into `C:\Program Files\Common Files\VST3`, `...\CLAP` and `...\LV2`.
+**macOS (11 or later, Apple silicon and Intel)** — [Tube-Channel-2.0.0-macos.pkg](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-macos.pkg) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-macos.pkg.sha256))
+Signed and notarized. The installer lets you choose VST3, Audio Unit, CLAP, LV2 and AAX.
 
-**macOS 1.2.4 (Apple silicon and Intel)** — [TubeChannel-1.2.4-macos.pkg](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/TubeChannel-1.2.4-macos.pkg) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/TubeChannel-1.2.4-macos.sha256))
-Signed and notarized. The installer lets you choose VST3, Audio Unit, CLAP, LV2,
-and AAX.
+**Windows (10 or later, x64)** — [Tube-Channel-2.0.0-windows-x64-setup.exe](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-windows-x64-setup.exe) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-windows-x64-setup.exe.sha256))
+An installer for VST3, CLAP and LV2. No AAX on Windows.
 
-**Linux 1.2.4 (x86_64)** — [TubeChannel-1.2.4-linux-x86_64.tar.gz](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/TubeChannel-1.2.4-linux-x86_64.tar.gz) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v1.2.4/TubeChannel-1.2.4-linux-x86_64.tar.gz.sha256))
-Includes **VST3**, **CLAP**, **LV2**, and the **standalone app**. Extract the archive and copy the contents of `VST3/`, `CLAP/`, and `LV2/` into `~/.vst3`, `~/.clap`, and `~/.lv2`.
+**Linux (x86_64, glibc 2.35 or later)** — [Tube-Channel-2.0.0-linux-x86_64.tar.gz](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-linux-x86_64.tar.gz) ([SHA-256](https://github.com/MistaMin/TubeChannel/releases/download/v2.0.0/Tube-Channel-2.0.0-linux-x86_64.tar.gz.sha256))
+VST3, CLAP and LV2. Extract the archive and copy the contents of `usr/lib/vst3`, `usr/lib/clap` and `usr/lib/lv2` into `~/.vst3`, `~/.clap` and `~/.lv2` (or extract it at `/`).
 
-All packages include the user guide and applicable license texts. Browse all downloads
-on [GitHub Releases](https://github.com/MistaMin/TubeChannel/releases). See the
-[1.2.4 release notes](docs/RELEASE_1.2.4.md).
+There is no standalone app in 2.0. All packages include the user guide and the license texts. The Windows and Linux builds are made and tested by automated builds; they were not tried in a host on those systems before release. Browse all downloads, 1.2.4 included, on [GitHub Releases](https://github.com/MistaMin/TubeChannel/releases).
 
-> **Windows may show a security prompt.** Because the Windows installer is not yet code-signed, Windows SmartScreen might show a blue "Windows protected your PC" message the first time you run it. The file is safe — click **More info**, then **Run anyway**. (See the note about code signing below.)
+> **Windows may show a security prompt.** The Windows installer is not code-signed, so Windows SmartScreen might show a blue "Windows protected your PC" message the first time you run it. Click **More info**, then **Run anyway**.
 
 ## User guide
 

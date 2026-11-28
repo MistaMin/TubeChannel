@@ -46,6 +46,29 @@ projects and presets saved with 1.x open with the same settings.
 - A re-activation during playback no longer builds the circuit inside the audio
   callback.
 
+## Downloads and requirements
+
+- macOS 11 or later, Apple silicon and Intel: `Tube-Channel-2.0.0-macos.pkg` with VST3, Audio Unit, CLAP, LV2 and AAX. Signed and notarized.
+- Windows 10 or later, x64: `Tube-Channel-2.0.0-windows-x64-setup.exe` with VST3, CLAP and LV2. Not code-signed.
+- Linux x86_64, glibc 2.35 or later: `Tube-Channel-2.0.0-linux-x86_64.tar.gz` with VST3, CLAP and LV2.
+- The user manual as a PDF, the checksums and `opengrid-manifest.json`.
+
+2.0.0 has the ids of 1.x and installs over it.
+
+## Checked
+
+- The parameter table against scans of the 1.2.x release, and states saved by 1.x in CLAP, VST3 and Audio Unit form.
+- macOS: load, render, every parameter's effect on sound and on the editor, save and reopen, and editor reopen, in one host for VST3, Audio Unit, CLAP and LV2; a second host without a window for VST3, Audio Unit and LV2; the Audio Unit validation tool; the AAX validator.
+- Windows and Linux: the automated build runs the same test set and checks the built files.
+
+## Known limits
+
+- The AAX was not opened in Pro Tools before release.
+- The Windows and Linux builds were not tried in a host on those systems before release.
+- In one host without a window, the Audio Unit keeps a switch value the host wrote between off and on until the project is reopened; the plug-in itself uses and saves the nearest state.
+- LV2: the editor needs a host with the instance-access feature; other hosts show their own controls.
+- Autogain's loudness match and Delta's null were not measured for this release.
+
 ## Licensing
 
 Tube Channel source code is MIT licensed. All official plugin binaries are freeware.
