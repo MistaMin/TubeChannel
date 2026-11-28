@@ -8,6 +8,7 @@
 - Engine and oversampling changes are built in the background and faded in.
 - Offline renders start with the circuit at rest.
 - Reports a 2.5 second tail.
+- Windows has an installer; the AAX has a control-surface page table; the digital page draws its graphs much faster.
 - Removed the plug-in's undo history, the CPU readout, the "Program" parameter and the standalone app.
 - Includes the fixes prepared for 1.2.5, which was not released: non-finite input is treated as silence, and re-activation no longer builds the circuit on the audio thread.
 
