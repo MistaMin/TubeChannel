@@ -1,7 +1,7 @@
 # Scope ledger: Tube Channel 2.0.0 (port to OpenPluginSDK)
 
 Project: Tube Channel   Branch: openplugin-port (same as main)   Started: 2026-11-27
-SDK: OpenPluginSDK git revision d93d926. Build under test: "Tube Channel QA" (test identity), arm64,
+SDK: OpenPluginSDK git revision d93d926, then 247999b (see "SDK revision 247999b"). Build under test: "Tube Channel QA" (test identity), arm64,
 release configuration, installed in the user plug-in folders.
 
 Sources of scope:
@@ -65,6 +65,30 @@ Evidence files are in this folder unless a path says otherwise.
 | Digital system | 12.4 ms | 12.3 ms | 25.6 ms | 25.1 ms |
 
 Only the digital page's code changed. The "after" column was taken at load 5.
+
+## SDK revision 247999b (2026-11-28)
+
+The pin moved from d93d926 to 247999b (`plugin/Cargo.toml`, `Cargo.lock`, the build workflow). What
+the SDK changed that reaches Tube Channel:
+
+- A live parameter change from Pro Tools (AAX), or a timed one from an Audio Unit host, is a plain
+  event in the host's 0..1 space. The old revision stored it in the parameter's units, so the audio
+  played a wrong value until the session was reopened. New test:
+  `tests/host_behaviour.rs`, `a_live_knob_move_from_the_shells_lands_at_the_host_value`.
+- The Audio Unit has its sidechain input from the start, so a host that only reads the count offers it.
+- The macOS editor is told when the pointer leaves, so a hover highlight clears.
+- The conformance kit's output bound is a warning, not a failure. No option of ours was changed.
+
+| Check | Result |
+|---|---|
+| Full tier (lint, clippy, release tests, soak, fuzz, bench) | PASSED, 6 of 6 |
+| `auval -v aufx TbQA OpGr` | SUCCEEDED |
+| REAPER suite, AU, VST3, CLAP, LV2 (test identity, arm64) | 9 of 9 each |
+| OpenGrid9 suite | SKIPPED: not rerun on this revision |
+| AAX validator, Pro Tools | SKIPPED: the AAX was not rebuilt on this revision |
+| On-screen check of the hover and of the sidechain in Logic | SKIPPED: needs a visible host |
+
+The release packages built before this change are from d93d926 and must be rebuilt.
 
 ## Fixes made in this QA round
 
