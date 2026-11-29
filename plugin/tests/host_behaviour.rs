@@ -47,3 +47,41 @@ fn every_frame_count_up_to_the_buffer_length_works() {
         assert!(finite(&buffers), "frames = {frames}");
     }
 }
+
+/// Pro Tools sends every knob move, and an Audio Unit host every timed change, as a plain event in
+/// the host's 0..1 space. It must land as that travel, not as a value in the parameter's units.
+#[test]
+fn a_live_knob_move_from_the_shells_lands_at_the_host_value() {
+    use openplugin::core::HostSpace;
+    use openplugin::host::block::{OpEvent, OpProcess, EVENT_PARAM_PLAIN};
+    use openplugin::host::shell;
+    use tube_channel::{idx, PARAMS};
+
+    let i = idx::OUTPUT_TRIM;
+    let want = PARAMS[i].to_host(HostSpace::SHELLS, PARAMS[i].from_host(HostSpace::SHELLS, 0.25));
+    let instance = shell::create::<TubeChannel>(48_000.0, 64, 2);
+    assert!(!instance.is_null());
+    let input = [0.0f32; 16];
+    let (mut l, mut r) = ([0.0f32; 16], [0.0f32; 16]);
+    let (ins, outs) = ([input.as_ptr(), input.as_ptr()], [l.as_mut_ptr(), r.as_mut_ptr()]);
+    let events = [OpEvent { kind: EVENT_PARAM_PLAIN, index: i as u32, value: 0.25, ..OpEvent::default() }];
+    let args = OpProcess {
+        struct_size: std::mem::size_of::<OpProcess>() as u32,
+        frames: 16,
+        inputs: ins.as_ptr(),
+        input_channels: 2,
+        output_channels: 2,
+        outputs: outs.as_ptr(),
+        sidechain: std::ptr::null(),
+        sidechain_channels: 0,
+        event_count: 1,
+        events: events.as_ptr(),
+        transport: std::ptr::null(),
+    };
+    unsafe {
+        assert_eq!(shell::process_events(instance, &args), 1);
+        let got = shell::get_plain(instance, i as u32);
+        shell::destroy(instance);
+        assert!((got - want).abs() < 1e-4, "Output trim reads {got} after the host sent 0.25 (expected {want})");
+    }
+}

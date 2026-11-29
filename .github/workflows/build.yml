@@ -14,7 +14,7 @@ permissions:
 env:
   # The revisions this build is made and tested with. Cargo takes the SDK crates from the revision
   # plugin/Cargo.toml pins; this checkout gives the build scripts and must be the same revision.
-  OPENPLUGIN_SDK_REF: d93d926c09ce6ff90193d5824fc5ae831f321f0d
+  OPENPLUGIN_SDK_REF: 247999b364e2dac75458713f44e7f50ac17d7008
   VST3_SDK_REF: v3.8.1_build_84
   CARGO_TERM_COLOR: always
 
