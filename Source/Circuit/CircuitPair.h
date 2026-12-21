@@ -83,20 +83,57 @@ private:
         return true;
     }
 
-    // Keep four output nodes in registers through the complete product. Each four-term sum has
-    // the same grouping as the column layout; all nodes and physical histories are still solved.
+    // Keep up to three four-row tiles in registers through the complete product, interleaving each
+    // term's multiply across rows. Every output keeps the column layout's four-term sum grouping
+    // and lane order; all nodes and physical histories are still solved.
     template<int Rows>
-    void applyInverseTile(const V2* m, int first, Circuit& a, Circuit& b)
+    void applyInverseTile(const V2* m0, const V2* m1, const V2* m2, int first, Circuit& a, Circuit& b)
     {
-        V2 y[Rows];
+        static_assert(Rows >= 1 && Rows <= 12);
+        constexpr int R0 = Rows < 4 ? Rows : 4;
+        constexpr int R1 = Rows > 4 ? (Rows < 8 ? Rows - 4 : 4) : 0;
+        constexpr int R2 = Rows > 8 ? Rows - 8 : 0;
+        V2 y[Rows], t[Rows];
         const double* ra = a.rhsLocal.data();
         const double* rb = b.rhsLocal.data();
         const size_t full = a.rhsIdx.size() & ~size_t(3);
-        for (size_t j = 0; j < full; j += 4, m += 16)
+        for (size_t j = 0; j < full; j += 4, m0 += 16, m1 += 16, m2 += 16)
         {
             const V2 r0(ra[j], rb[j]), r1(ra[j + 1], rb[j + 1]), r2(ra[j + 2], rb[j + 2]), r3(ra[j + 3], rb[j + 3]);
+            for (int k = 0; k < R0; ++k)
+                t[k] = m0[k] * r0;
+            if constexpr (R1 > 0)
+                for (int k = 0; k < R1; ++k)
+                    t[4 + k] = m1[k] * r0;
+            if constexpr (R2 > 0)
+                for (int k = 0; k < R2; ++k)
+                    t[8 + k] = m2[k] * r0;
+            for (int k = 0; k < R0; ++k)
+                t[k] += m0[4 + k] * r1;
+            if constexpr (R1 > 0)
+                for (int k = 0; k < R1; ++k)
+                    t[4 + k] += m1[4 + k] * r1;
+            if constexpr (R2 > 0)
+                for (int k = 0; k < R2; ++k)
+                    t[8 + k] += m2[4 + k] * r1;
+            for (int k = 0; k < R0; ++k)
+                t[k] += m0[8 + k] * r2;
+            if constexpr (R1 > 0)
+                for (int k = 0; k < R1; ++k)
+                    t[4 + k] += m1[8 + k] * r2;
+            if constexpr (R2 > 0)
+                for (int k = 0; k < R2; ++k)
+                    t[8 + k] += m2[8 + k] * r2;
+            for (int k = 0; k < R0; ++k)
+                t[k] += m0[12 + k] * r3;
+            if constexpr (R1 > 0)
+                for (int k = 0; k < R1; ++k)
+                    t[4 + k] += m1[12 + k] * r3;
+            if constexpr (R2 > 0)
+                for (int k = 0; k < R2; ++k)
+                    t[8 + k] += m2[12 + k] * r3;
             for (int k = 0; k < Rows; ++k)
-                y[k] += m[k] * r0 + m[4 + k] * r1 + m[8 + k] * r2 + m[12 + k] * r3;
+                y[k] += t[k];
         }
         // Padding columns are identically zero. Preserve the grouping of the live terms while
         // omitting those multiplications, and don't solve padded output rows in the last tile.
@@ -106,13 +143,39 @@ private:
             const V2 r0(ra[full], rb[full]);
             const V2 r1 = tail > 1 ? V2(ra[full + 1], rb[full + 1]) : V2(0.0);
             const V2 r2 = tail > 2 ? V2(ra[full + 2], rb[full + 2]) : V2(0.0);
+            for (int k = 0; k < R0; ++k)
+                t[k] = m0[k] * r0;
+            if constexpr (R1 > 0)
+                for (int k = 0; k < R1; ++k)
+                    t[4 + k] = m1[k] * r0;
+            if constexpr (R2 > 0)
+                for (int k = 0; k < R2; ++k)
+                    t[8 + k] = m2[k] * r0;
+            if constexpr (R0 > 0)
+                if (tail > 1)
+                    for (int k = 0; k < R0; ++k)
+                        t[k] += m0[4 + k] * r1;
+            if constexpr (R1 > 0)
+                if (tail > 1)
+                    for (int k = 0; k < R1; ++k)
+                        t[4 + k] += m1[4 + k] * r1;
+            if constexpr (R2 > 0)
+                if (tail > 1)
+                    for (int k = 0; k < R2; ++k)
+                        t[8 + k] += m2[4 + k] * r1;
+            if (tail > 2)
+                for (int k = 0; k < R0; ++k)
+                    t[k] += m0[8 + k] * r2;
+            if constexpr (R1 > 0)
+                if (tail > 2)
+                    for (int k = 0; k < R1; ++k)
+                        t[4 + k] += m1[8 + k] * r2;
+            if constexpr (R2 > 0)
+                if (tail > 2)
+                    for (int k = 0; k < R2; ++k)
+                        t[8 + k] += m2[8 + k] * r2;
             for (int k = 0; k < Rows; ++k)
-            {
-                V2 term = m[k] * r0;
-                if (tail > 1) term += m[4 + k] * r1;
-                if (tail > 2) term += m[8 + k] * r2;
-                y[k] += term;
-            }
+                y[k] += t[k];
         }
         for (int k = 0; k < Rows; ++k)
         {
@@ -124,14 +187,34 @@ private:
     void applyTiledInverse(Circuit& a, Circuit& b)
     {
         const V2* m = minv2.data();
+        const size_t stride = a.invCols;
         int i = 0;
-        for (; i + 3 < n; i += 4, m += 4 * a.invCols)
-            applyInverseTile<4>(m, i, a, b);
+        // Larger row groups share the RHS loads and loop control across adjacent tiles.
+        while (n - i > 8)
+        {
+            if (n - i > 16)
+            {
+                applyInverseTile<12>(m, m + 4 * stride, m + 8 * stride, i, a, b);
+                i += 12;
+                m += 12 * stride;
+            }
+            else
+            {
+                applyInverseTile<8>(m, m + 4 * stride, m, i, a, b);
+                i += 8;
+                m += 8 * stride;
+            }
+        }
         switch (n - i)
         {
-            case 1: applyInverseTile<1>(m, i, a, b); break;
-            case 2: applyInverseTile<2>(m, i, a, b); break;
-            case 3: applyInverseTile<3>(m, i, a, b); break;
+            case 1: applyInverseTile<1>(m, m, m, i, a, b); break;
+            case 2: applyInverseTile<2>(m, m, m, i, a, b); break;
+            case 3: applyInverseTile<3>(m, m, m, i, a, b); break;
+            case 4: applyInverseTile<4>(m, m, m, i, a, b); break;
+            case 5: applyInverseTile<5>(m, m + 4 * stride, m, i, a, b); break;
+            case 6: applyInverseTile<6>(m, m + 4 * stride, m, i, a, b); break;
+            case 7: applyInverseTile<7>(m, m + 4 * stride, m, i, a, b); break;
+            case 8: applyInverseTile<8>(m, m + 4 * stride, m, i, a, b); break;
             default: break;
         }
     }
