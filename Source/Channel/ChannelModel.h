@@ -549,7 +549,34 @@ private:
 
     void applyControls(bool immediate)
     {
+        static constexpr std::array<const char*, 32> names = {
+            "ATTR", "AUTO", "CMPOUT", "COMP", "EQON", "GAINPOT", "HIGH", "HISH",
+            "HMF", "HMID", "HMLO", "HMNAR", "HV", "IMP", "INST", "INVERT",
+            "LMF", "LMID", "LMLO", "LMNAR", "LOCUT", "LOSH", "LOW", "MASTER",
+            "PH48", "PREOUT", "RATR", "RELW", "THRW", "TUBE20", "VTRIM", "ZINST"
+        };
+        static constexpr std::array<bool, 32> switches = {
+            false, true, false, true, true, false, false, true,
+            false, false, true, true, true, false, true, true,
+            false, false, true, true, false, true, false, false,
+            true, false, false, false, false, true, false, true
+        };
+        // Sorted-control bits used by each stage's runtime expressions; comp also has LDRR.
+        static constexpr unsigned stageMask[kStages] = {
+            (1u << 5) | (1u << 13) | (1u << 24),                         // mic
+            (1u << 5) | (1u << 14) | (1u << 20) | (1u << 31),           // inst
+            (1u << 12) | (1u << 15) | (1u << 29),                        // tube
+            (1u << 25),                                                   // preout
+            (1u << 2) | (1u << 3) | (1u << 30),                          // comp
+            (1u << 0) | (1u << 1) | (1u << 26) | (1u << 27) | (1u << 28), // det
+            0u,                                                           // eq1
+            (1u << 6) | (1u << 7) | (1u << 21) | (1u << 22),            // eq2
+            (1u << 8) | (1u << 9) | (1u << 10) | (1u << 11),            // eq3
+            (1u << 16) | (1u << 17) | (1u << 18) | (1u << 19),          // eq4
+            (1u << 4) | (1u << 23)                                       // out
+        };
         const bool wasLimiter = controls.limiter;
+        const bool first = immediate || smoothed.empty();
         controls = pending;
         if (immediate || controlsDirty)
         {
@@ -569,24 +596,47 @@ private:
         }
         if (immediate || smoothed.empty())
             smoothed = controlTargets;
-        for (auto& [k, v] : controlTargets)
+        std::array<double, 32> previous {}, current {}, target {};
+        auto targetIt = controlTargets.begin();
+        auto curIt = smoothed.begin();
+        for (size_t i = 0; i < names.size(); ++i)
         {
+            target[i] = targetIt->second;
+            previous[i] = curIt->second;
+            ++targetIt;
+            ++curIt;
+        }
+        for (size_t i = 0; i < names.size(); ++i)
+        {
+            const double cur = previous[i], v = target[i];
             // continuous controls glide, switches jump
-            const bool isSwitch = k == "INST" || k == "PH48" || k == "INVERT" || k == "TUBE20" || k == "HV" || k == "COMP" ||
-                                  k == "EQON" || k == "LOSH" || k == "HISH" || k == "HMLO" || k == "LMLO" || k == "HMNAR" ||
-                                  k == "LMNAR" || k == "ZINST" || k == "AUTO";
-            double& cur = smoothed[k];
-            cur = (immediate || isSwitch) ? v : cur + (v - cur) * 0.35;
+            current[i] = (immediate || switches[i]) ? v : cur + (v - cur) * 0.35;
+        }
+        curIt = smoothed.begin();
+        for (size_t i = 0; i < names.size(); ++i)
+        {
+            curIt->second = current[i];
+            ++curIt;
         }
         if (hybridConfig.compactDetector)
-            detectorModel.configureElectrical(smoothed.at("THRW"), smoothed.at("RATR"), smoothed.at("ATTR"),
-                                              smoothed.at("RELW"), controls.autoDetect);
-        for (auto* b : blocks)
+            detectorModel.configureElectrical(current[28], current[26], current[0],
+                                              current[27], controls.autoDetect);
+        for (size_t stage = 0; stage < blocks.size(); ++stage)
         {
-            for (auto& [k, v] : smoothed)
-                if (!(b == &comp && k == "LDRR"))
-                    b->setParam(k, v);
-            b->applyParams();
+            auto* b = blocks[stage];
+            const unsigned mask = stageMask[stage];
+            bool dirty = first || stage == 4; // comp re-evaluates the separately updated LDRR
+            for (size_t i = 0; i < names.size(); ++i)
+            {
+                if (!first && !(mask & (1u << i))) continue;
+                if (first || current[i] != previous[i] ||
+                    (current[i] == 0.0 && previous[i] == 0.0 && std::signbit(current[i]) != std::signbit(previous[i])))
+                {
+                    b->setParam(names[i], current[i]);
+                    dirty = true;
+                }
+            }
+            if (dirty) b->applyParams();
         }
         comp.setParam("LDRR", lastLdr);
         // the instrument source impedance and the mic source impedance
@@ -602,9 +652,13 @@ private:
             controlsDirty = false;
             // keep gliding until the smoothed values reach the targets
             smoothSettled = true;
-            for (auto& [k, v] : controlTargets)
-                if (std::fabs(smoothed[k] - v) > 1e-6 * (1.0 + std::fabs(v)))
+            auto cur = smoothed.begin();
+            for (const auto& target : controlTargets)
+            {
+                if (std::fabs(cur->second - target.second) > 1e-6 * (1.0 + std::fabs(target.second)))
                     smoothSettled = false;
+                ++cur;
+            }
         }
     }
 
