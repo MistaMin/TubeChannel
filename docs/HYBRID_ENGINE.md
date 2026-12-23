@@ -144,11 +144,13 @@ profiles, failed fidelity checks, Plugin Doctor exports and remaining domains to
 
 ## 1.1.3 matrix optimization
 
-The paired linear stages now use a four-output tiled inverse. Outputs stay in registers through the
-matrix product; zero padding columns and extra output rows are omitted. The original passive,
-op-amp and protection-device equations, physical histories and nonlinear fallback remain in use.
-This applies to stereo linear solves in all quality modes; mono retains the scalar solver. The fitted
-EQ/output profiles remain offline modules until their control/rate/overload domain is calibrated.
+The paired linear stages use a tiled inverse that keeps up to three four-row tiles (8 or 12 rows)
+in registers through the matrix product; zero padding columns and extra output rows are omitted.
+Each channel still receives the control values its netlist expressions read, and unchanged values
+are skipped. The original passive, op-amp and protection-device equations, physical histories and
+nonlinear fallback remain in use. This applies to stereo linear solves in all quality modes; mono
+retains the scalar solver. The fitted EQ/output profiles remain offline modules until their
+control/rate/overload domain is calibrated.
 
 The new Default profile puts the detector near 1% of instrumented stage time, four EQ stages near
 15.5%, and microphone/tube/compressor audio together near 62%. These timings include timer overhead
