@@ -109,6 +109,13 @@ public:
         eq4.build(nets.eq4, dt, tol, {}, { { "O8A", 10.0 } });
         out.build(nets.out + "RL OUTP OUTN 600\n", dt, tol, {}, { { "O8C", 10.0 }, { "EQIN", 1.0 } });
         blocks = { &mic, &inst, &tube, &preout, &comp, &det, &eq1, &eq2, &eq3, &eq4, &out };
+        // Sorted-control bits each stage's runtime expressions read; derived from the loaded netlists.
+        for (size_t s = 0; s < blocks.size(); ++s)
+        {
+            unsigned mask = 0;
+            for (const auto& v : blocks[s]->nl.vars) mask |= controlBits(*v.expr);
+            stageMask[s] = mask;
+        }
         // Stages with injected noise: accept an update below ~30 uV (chord error then stays near 1e-7 V)
         mic.c.tolStep = tube.c.tolStep = comp.c.tolStep = 3e-5;
 
@@ -547,34 +554,34 @@ private:
         p["AUTO"] = c.autoDetect ? 1.0 : 0.0;
     }
 
+    static constexpr std::array<const char*, 32> kControlNames = {
+        "ATTR", "AUTO", "CMPOUT", "COMP", "EQON", "GAINPOT", "HIGH", "HISH",
+        "HMF", "HMID", "HMLO", "HMNAR", "HV", "IMP", "INST", "INVERT",
+        "LMF", "LMID", "LMLO", "LMNAR", "LOCUT", "LOSH", "LOW", "MASTER",
+        "PH48", "PREOUT", "RATR", "RELW", "THRW", "TUBE20", "VTRIM", "ZINST"
+    };
+    static constexpr std::array<bool, 32> kControlSwitches = {
+        false, true, false, true, true, false, false, true,
+        false, false, true, true, true, false, true, true,
+        false, false, true, true, false, true, false, false,
+        true, false, false, false, false, true, false, true
+    };
+
+    static unsigned controlBits(const circuit::Expr& e)
+    {
+        if (e.kind == circuit::Expr::Var)
+        {
+            for (size_t i = 0; i < kControlNames.size(); ++i)
+                if (e.name == kControlNames[i]) return 1u << i;
+            return 0;
+        }
+        unsigned bits = 0;
+        for (const auto& k : e.kids) bits |= controlBits(*k);
+        return bits;
+    }
+
     void applyControls(bool immediate)
     {
-        static constexpr std::array<const char*, 32> names = {
-            "ATTR", "AUTO", "CMPOUT", "COMP", "EQON", "GAINPOT", "HIGH", "HISH",
-            "HMF", "HMID", "HMLO", "HMNAR", "HV", "IMP", "INST", "INVERT",
-            "LMF", "LMID", "LMLO", "LMNAR", "LOCUT", "LOSH", "LOW", "MASTER",
-            "PH48", "PREOUT", "RATR", "RELW", "THRW", "TUBE20", "VTRIM", "ZINST"
-        };
-        static constexpr std::array<bool, 32> switches = {
-            false, true, false, true, true, false, false, true,
-            false, false, true, true, true, false, true, true,
-            false, false, true, true, false, true, false, false,
-            true, false, false, false, false, true, false, true
-        };
-        // Sorted-control bits used by each stage's runtime expressions; comp also has LDRR.
-        static constexpr unsigned stageMask[kStages] = {
-            (1u << 5) | (1u << 13) | (1u << 24),                         // mic
-            (1u << 5) | (1u << 14) | (1u << 20) | (1u << 31),           // inst
-            (1u << 12) | (1u << 15) | (1u << 29),                        // tube
-            (1u << 25),                                                   // preout
-            (1u << 2) | (1u << 3) | (1u << 30),                          // comp
-            (1u << 0) | (1u << 1) | (1u << 26) | (1u << 27) | (1u << 28), // det
-            0u,                                                           // eq1
-            (1u << 6) | (1u << 7) | (1u << 21) | (1u << 22),            // eq2
-            (1u << 8) | (1u << 9) | (1u << 10) | (1u << 11),            // eq3
-            (1u << 16) | (1u << 17) | (1u << 18) | (1u << 19),          // eq4
-            (1u << 4) | (1u << 23)                                       // out
-        };
         const bool wasLimiter = controls.limiter;
         const bool first = immediate || smoothed.empty();
         controls = pending;
@@ -599,21 +606,21 @@ private:
         std::array<double, 32> previous {}, current {}, target {};
         auto targetIt = controlTargets.begin();
         auto curIt = smoothed.begin();
-        for (size_t i = 0; i < names.size(); ++i)
+        for (size_t i = 0; i < kControlNames.size(); ++i)
         {
             target[i] = targetIt->second;
             previous[i] = curIt->second;
             ++targetIt;
             ++curIt;
         }
-        for (size_t i = 0; i < names.size(); ++i)
+        for (size_t i = 0; i < kControlNames.size(); ++i)
         {
             const double cur = previous[i], v = target[i];
             // continuous controls glide, switches jump
-            current[i] = (immediate || switches[i]) ? v : cur + (v - cur) * 0.35;
+            current[i] = (immediate || kControlSwitches[i]) ? v : cur + (v - cur) * 0.35;
         }
         curIt = smoothed.begin();
-        for (size_t i = 0; i < names.size(); ++i)
+        for (size_t i = 0; i < kControlNames.size(); ++i)
         {
             curIt->second = current[i];
             ++curIt;
@@ -626,13 +633,13 @@ private:
             auto* b = blocks[stage];
             const unsigned mask = stageMask[stage];
             bool dirty = first || stage == 4; // comp re-evaluates the separately updated LDRR
-            for (size_t i = 0; i < names.size(); ++i)
+            for (size_t i = 0; i < kControlNames.size(); ++i)
             {
                 if (!first && !(mask & (1u << i))) continue;
                 if (first || current[i] != previous[i] ||
                     (current[i] == 0.0 && previous[i] == 0.0 && std::signbit(current[i]) != std::signbit(previous[i])))
                 {
-                    b->setParam(names[i], current[i]);
+                    b->setParam(kControlNames[i], current[i]);
                     dirty = true;
                 }
             }
@@ -743,6 +750,7 @@ private:
     ChannelControls pending;
     bool controlsDirty = true, smoothSettled = true;
     std::map<std::string, double> smoothed, controlTargets;
+    std::array<unsigned, kStages> stageMask {};
     int tickCount = 0;
     double psuInterval = 2.0, psuCount = 0.0;
     double loadAcc[4] = {};

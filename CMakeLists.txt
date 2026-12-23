@@ -67,6 +67,10 @@ add_executable(TubeChannelLinearLayoutTest tests/linear_layout_test.cpp)
 target_include_directories(TubeChannelLinearLayoutTest PRIVATE Source)
 add_test(NAME linear_layout COMMAND TubeChannelLinearLayoutTest ${CMAKE_CURRENT_SOURCE_DIR}/Netlists)
 
+add_executable(TubeChannelChannelControlMaskTest tests/channel_control_mask_test.cpp)
+target_include_directories(TubeChannelChannelControlMaskTest PRIVATE Source)
+add_test(NAME channel_control_mask COMMAND TubeChannelChannelControlMaskTest ${CMAKE_CURRENT_SOURCE_DIR}/Netlists)
+
 add_executable(TubeChannelTriodeLookupTest tests/triode_lookup_test.cpp)
 target_include_directories(TubeChannelTriodeLookupTest PRIVATE Source)
 add_test(NAME triode_lookup COMMAND TubeChannelTriodeLookupTest)

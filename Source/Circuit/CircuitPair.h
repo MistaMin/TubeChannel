@@ -151,10 +151,9 @@ private:
             if constexpr (R2 > 0)
                 for (int k = 0; k < R2; ++k)
                     t[8 + k] = m2[k] * r0;
-            if constexpr (R0 > 0)
-                if (tail > 1)
-                    for (int k = 0; k < R0; ++k)
-                        t[k] += m0[4 + k] * r1;
+            if (tail > 1)
+                for (int k = 0; k < R0; ++k)
+                    t[k] += m0[4 + k] * r1;
             if constexpr (R1 > 0)
                 if (tail > 1)
                     for (int k = 0; k < R1; ++k)
