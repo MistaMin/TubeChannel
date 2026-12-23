@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Circuit and HQ engines: faster control updates and linear-stage solving, with bit-identical audio.
+- No parameter, state or editor changes.
+
 ## 2.0.0
 
 - Built on OpenPluginSDK with a GoodLookin DRI editor; the JUCE build is retired.

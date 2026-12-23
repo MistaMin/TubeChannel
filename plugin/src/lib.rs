@@ -49,7 +49,7 @@ mod identity {
     pub const LV2: &str = "urn:opengrid:tubechannel-qa";
 }
 
-pub static INFO: PluginInfo = PluginInfo::new(identity::ID, identity::NAME, "OpenGrid", "2.0.0", Category::Dynamics, &PARAMS)
+pub static INFO: PluginInfo = PluginInfo::new(identity::ID, identity::NAME, "OpenGrid", "2.0.1", Category::Dynamics, &PARAMS)
     .with_url("https://github.com/MistaMin/TubeChannel")
     .with_editor(true);
 
