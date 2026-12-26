@@ -153,6 +153,14 @@ impl TubeChannel {
         self.request();
     }
 
+    /// A pass starts with Delta as it is set; it glides only when it is switched while playing.
+    fn settle_delta(&mut self) {
+        if let Some(d) = self.delta.as_mut() {
+            d.set_enabled(self.values[idx::DELTA] > 0.5);
+            d.snap();
+        }
+    }
+
     fn request(&mut self) {
         self.wanted = StateKey::of(&self.values);
         if let Some(latency) = self.latencies.as_ref().map(|l| l.of(self.wanted)) {
@@ -346,6 +354,7 @@ impl Plugin for TubeChannel {
         if let Some(d) = self.delta.as_mut() {
             d.set_latency(self.latency);
         }
+        self.settle_delta();
         self.autogain = LoudnessMatch::new(sample_rate);
         self.fade_length = ((sample_rate * FADE_SECONDS).round() as usize).max(1);
         self.fade_remaining = 0;
@@ -367,6 +376,7 @@ impl Plugin for TubeChannel {
     /// A reset also starts a new offline pass, so an offline bounce renders from a fresh chain.
     fn reset(&mut self) {
         self.epoch += 1;
+        self.settle_delta(); // also before the first block: some formats set the values after `prepare`
         if !self.used {
             return; // a circuit that has not run yet has nothing to clear
         }

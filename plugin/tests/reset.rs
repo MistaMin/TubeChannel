@@ -69,3 +69,63 @@ fn offline_passes_repeat_after_quick_resets() {
         assert!(diff < 1e-6, "pass {n} differs from the first by {:.1} dB", 20.0 * diff.max(1e-12).log10());
     }
 }
+
+/// Delta on when a pass starts is on from its first sample, however the host orders the calls: it does
+/// not start with the whole signal and fade to the difference. Switched while playing it still glides.
+#[test]
+fn delta_is_on_from_the_first_sample() {
+    let block = |p: &mut TubeChannel| {
+        let mut io = vec![vec![0.0f32; 512]; 2];
+        for i in 0..512 {
+            let s = 0.4 * (i as f32 * 0.05).sin();
+            io[0][i] = s;
+            io[1][i] = s;
+        }
+        p.process(&mut ChannelsMut::new(&mut io), 512);
+        io.swap_remove(0)
+    };
+    let start = |delta: f32| {
+        let mut p = TubeChannel::default();
+        p.set_param("offlinebounceenabled", 0.0);
+        p.set_param("delta", delta);
+        p
+    };
+    let far = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+
+    // The processed signal, and the input as late as the plugin says it is: their difference is Delta.
+    let mut plain = start(0.0);
+    plain.prepare(48_000.0, 512, 2);
+    plain.set_offline(true);
+    let late = plain.latency();
+    let wet = block(&mut plain);
+    let expected: Vec<f32> = (0..512).map(|i| wet[i] - if i < late { 0.0 } else { 0.4 * ((i - late) as f32 * 0.05).sin() }).collect();
+
+    let mut p = start(1.0); // the values, then prepare
+    p.prepare(48_000.0, 512, 2);
+    p.set_offline(true);
+    let d = far(&block(&mut p), &expected);
+    assert!(d < 1e-5, "values before prepare: off by {d}");
+
+    p.reset(); // a second pass on the same instance
+    let d = far(&block(&mut p), &expected);
+    assert!(d < 1e-5, "after a reset: off by {d}");
+
+    let mut p = start(0.0); // prepare, then the values, then a reset
+    p.prepare(48_000.0, 512, 2);
+    p.set_param("delta", 1.0);
+    p.reset();
+    p.set_offline(true);
+    let d = far(&block(&mut p), &expected);
+    assert!(d < 1e-5, "values after prepare: off by {d}");
+
+    let mut p = start(0.0);
+    p.prepare(48_000.0, 512, 2);
+    p.set_offline(true);
+    block(&mut p);
+    let before = block(&mut p);
+    p.reset();
+    block(&mut p);
+    p.set_param("delta", 1.0);
+    let switched = block(&mut p);
+    assert!(far(&switched[..16], &before[..16]) < 0.05, "switched while playing, it glides");
+}
