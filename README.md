@@ -2,6 +2,8 @@
 
 **A circuit-modelled channel strip for Windows, macOS, and desktop audio workstations.** Tube Channel combines a preamp, compressor, four-band equalizer, output stage, and optional power-supply simulation in one plug-in.
 
+> **Circuit files:** the circuit netlists (`Netlists/`) are not part of the public repository, so the public source does not build a complete plug-in on its own. The downloads are offline until a new version is ready.
+
 ![Digital interface: input, compressor, equalizer, and output](docs/ui-digital.png)
 
 The interface is available in a digital layout and an analogue-style layout. Both control the same audio model.
@@ -23,6 +25,8 @@ The interface is available in a digital layout and an analogue-style layout. Bot
 See the [2.0.0 release notes](docs/RELEASE_2.0.0.md) and the [changelog](CHANGELOG.md).
 
 ## Download
+
+The downloads are offline until a new version is ready; the links in this section do not work until then.
 
 Pick the download for your operating system. 2.0.0 installs over 1.x: it has the same plug-in ids.
 
@@ -110,7 +114,7 @@ The JUCE project in the repository root (`CMakeLists.txt`, `Source/Plugin`, `Sou
 |---|---|
 | `plugin/` | The 2.0 plug-in: parameters, state, editor, tests, build script |
 | `Source/` | The circuit, channel, hybrid (Eco) and oversampling code both builds share; the 1.2.x JUCE plug-in and editor |
-| `Netlists/` | The circuit netlists, embedded at build time |
+| `Netlists/` | The circuit netlists, embedded at build time; not part of the public repository |
 | `docs/` | User guide, release notes, engineering notes, measurements |
 | `tests/`, `tools/`, `installer/` | The 1.2.x tests, fitting and packaging tools |
 | `qa/` | Test evidence per run |
