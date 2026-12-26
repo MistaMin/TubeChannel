@@ -98,7 +98,8 @@ pub enum Ladder {
 pub enum Kind {
     /// Title above, printed scale around, value below when `value`. `click` is the on/off
     /// parameter a plain click on the knob flips (the RATIO knob pops out to LIMITER).
-    Knob { param: usize, title: &'static str, legends: &'static [&'static str], body: f32, value: bool, click: Option<usize> },
+    /// `title_dy` moves only the title, down from the usual place, when it sits close to a header.
+    Knob { param: usize, title: &'static str, legends: &'static [&'static str], body: f32, value: bool, click: Option<usize>, title_dy: f32 },
     Slider { param: usize, title: &'static str, title_w: f32, value_w: f32 },
     Led { param: usize, on: &'static str, off: &'static str, led: Option<u32> },
     Button { action: Action, text: &'static str },
@@ -166,7 +167,7 @@ impl Builder {
     fn knob(&mut self, base: usize, title: &'static str, legends: &'static [&'static str], cx: f32, top: f32, d: f32, value: bool, per_channel: bool) {
         let param = if per_channel { self.p(base) } else { base };
         let w = knob_width(d);
-        self.out.push(Widget { rect: (cx - (w / 2.0).floor(), top, w, knob_height(d, value)), kind: Kind::Knob { param, title, legends, body: d, value, click: None } });
+        self.out.push(Widget { rect: (cx - (w / 2.0).floor(), top, w, knob_height(d, value)), kind: Kind::Knob { param, title, legends, body: d, value, click: None, title_dy: 0.0 } });
     }
     fn slider(&mut self, base: usize, title: &'static str, x: f32, y: f32, w: f32, per_channel: bool, title_w: f32, value_w: f32) {
         let param = if per_channel { self.p(base) } else { base };
@@ -318,6 +319,10 @@ pub fn widgets(page: Page, channel_b: bool, dual: bool, overlay: Overlay) -> Vec
             b.led(HISHIFT, "6kHz", "18kHz", key(666.0, 51.0, 5) - 2.0, k_row, 50.0, true, None);
             b.led(EQ, "EQ IN", "EQ OUT", key(666.0, 51.0, 6) - 2.0, k_row, 50.0, true, None);
             b.knob(MASTER, "MASTER", &[], 1107.0, 62.0, 30.0, true, true);
+            // The title sits 2 px lower: the OUTPUT header above it keeps 4 px of clear space.
+            if let Some(Widget { kind: Kind::Knob { title_dy, .. }, .. }) = b.out.last_mut() {
+                *title_dy = 2.0;
+            }
             // The port's Autogain and Delta, beside Master.
             b.led(idx::AUTOGAIN, "AUTOGAIN", "", 1060.0, 72.0, 48.0, false, None);
             b.led(idx::DELTA, "DELTA", "", 1154.0, 72.0, 44.0, false, Some(0xffff_c04a));

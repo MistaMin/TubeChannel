@@ -349,7 +349,7 @@ pub fn widget(s: &mut Scene, w: &Widget, i: usize, l: &Looks) {
     let hot = l.hot.is_some_and(|h| h.0 == i);
     let down = l.down == Some(i);
     match w.kind {
-        Kind::Knob { param, title, legends, body, value, click } => knob(s, w, l, param, title, legends, body, value, click),
+        Kind::Knob { param, title, legends, body, value, click, title_dy } => knob(s, w, l, param, title, legends, body, value, click, title_dy),
         Kind::Slider { param, title, title_w, value_w } => slider(s, w.rect, sk, l.values, param, title, title_w, value_w),
         Kind::Led { param, on, off, led } => led_button(s, w.rect, sk, l.values[param] > 0.5, on, off, led.map(Color).unwrap_or(sk.led), down, hot),
         Kind::Button { action, text } => button(s, w.rect, l, action, text, hot, down),
@@ -373,12 +373,12 @@ pub fn widget(s: &mut Scene, w: &Widget, i: usize, l: &Looks) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn knob(s: &mut Scene, w: &Widget, l: &Looks, param: usize, title: &str, legends: &[&str], d: f32, value: bool, click: Option<usize>) {
+fn knob(s: &mut Scene, w: &Widget, l: &Looks, param: usize, title: &str, legends: &[&str], d: f32, value: bool, click: Option<usize>, title_dy: f32) {
     let sk = &l.skin;
     let popped = click.is_some_and(|p| l.values[p] > 0.5);
     let (cx, cy, _) = knob_circle(w);
     let ring = d * 0.5 + 11.0;
-    text_c(s, cx, w.rect.1 + 6.0, if popped { "LIMITER" } else { title }, if popped { sk.accent } else { sk.legend }, 9.5, true);
+    text_c(s, cx, w.rect.1 + 6.0 + title_dy, if popped { "LIMITER" } else { title }, if popped { sk.accent } else { sk.legend }, 9.5, true);
     let dir = |a: f32| (a.sin(), -a.cos());
     let pi = std::f32::consts::PI;
     if !sk.digital {
@@ -721,7 +721,12 @@ fn power(s: &mut Scene, r: R, l: &Looks) {
     }
     if l.values[idx::PSU_MODEL] < 0.5 {
         s.fill_round(area.reduced(2.0, 2.0), 4.0, c(0xd000_0000), c(0xd000_0000), true);
-        text_c(s, area.x + area.w * 0.5, area.y + area.h * 0.5, "Supply model off: the rails stay at their settled values (less CPU)", mid, 12.0, true);
+        // An opaque card behind the message, so the rail readouts under it do not show through the text.
+        let msg = "Supply model off: the rails stay at their settled values (less CPU)";
+        let (cx, cy) = (area.x + area.w * 0.5, area.y + area.h * 0.5);
+        let card = lettering::width(msg, 12.0, true) + 28.0;
+        s.fill_round(Rect::new(cx - card * 0.5, cy - 15.0, card, 30.0), 4.0, c(0xf208_0b0f), c(0xf208_0b0f), true);
+        text_c(s, cx, cy, msg, mid, 12.0, true);
     }
 }
 
