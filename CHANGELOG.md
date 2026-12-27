@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Built on OpenPluginSDK 25de1de. Parameters and saved sessions are unchanged.
+- VST3: an offline render starts on the session's settings and begins sooner, and no unprocessed input gets into it.
+- CLAP: switching Linear phase no longer leaves unprocessed input in a render or in playback. In an offline render the
+  host learns of the new latency only after the render, so the sound after the switch stays shifted by the difference
+  (under 1 ms) until its end.
+- VST3 on Linux: closing the editor while the parameter menu is open no longer crashes REAPER, and Escape no longer opens
+  a second menu.
+
 ## 2.0.1
 
 - Circuit and HQ engines: faster control updates and linear-stage solving, with bit-identical audio.
